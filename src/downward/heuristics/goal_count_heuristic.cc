@@ -5,6 +5,7 @@
 #include "downward/utils/not_implemented.h"
 
 #include "downward/plugins/plugin.h"
+#include "downward/task_utils/task_properties.h"
 
 using namespace std;
 
@@ -27,9 +28,25 @@ GoalCountHeuristic::GoalCountHeuristic(
 
 int GoalCountHeuristic::compute_heuristic(const State& state)
 {
-    // TODO: implement!
-    (void)state;
-    utils::not_implemented();
+    if (task_properties::is_goal_state(*task,state))
+    {return 0;}
+    GoalProxy goal = task->get_goal();
+    int countt = goal.size();
+    StateFactsProxy state_facts = task->get_state_facts(state);
+    for (const FactProxy& goal_fact : goal)
+    {
+        VariableProxy varr = goal_fact.get_variable();
+        FactProxy pair_state = state_facts[varr];
+        int goal1 = goal_fact.get_value();
+        int goal2 = pair_state.get_value();
+
+        if (goal1 == goal2)
+        {
+            countt= countt - 1;
+        }
+
+    }
+    return countt;
 }
 
 std::unique_ptr<Heuristic>
