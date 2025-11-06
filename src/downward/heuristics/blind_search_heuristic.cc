@@ -5,6 +5,7 @@
 #include "downward/utils/not_implemented.h"
 
 #include "downward/plugins/plugin.h"
+#include "downward/task_utils/task_properties.h"
 
 using namespace std;
 
@@ -27,9 +28,21 @@ BlindSearchHeuristic::BlindSearchHeuristic(
 
 int BlindSearchHeuristic::compute_heuristic(const State& state)
 {
-    // TODO: implement!
-    (void)state;
-    utils::not_implemented();
+   if (task_properties::is_goal_state(*task,state))
+   {return 0;}
+   OperatorsProxy operators = task->get_operators();
+    int size = operators.size();
+    if (size == 0)
+    {
+        return DEAD_END;
+    }
+    int mini = INT_MAX;
+   for (OperatorProxy op : operators)
+   { int oppp =op.get_cost();
+     if (oppp<mini)
+         mini = oppp;
+   }
+    return mini;
 }
 
 std::unique_ptr<Heuristic>
