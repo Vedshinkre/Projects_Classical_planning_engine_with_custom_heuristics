@@ -106,6 +106,26 @@
                     "name": "GoalCountTestsPublic"
                 }
             }
+        },
+        {
+            "name": "hmax",
+            "displayName": "Run all tests for h^max.",
+            "inherits": "base_tests",
+            "filter": {
+                "include": {
+                    "name": "HMaxTestsPublic"
+                }
+            }
+        },
+        {
+            "name": "hff",
+            "displayName": "Run all tests for h^FF.",
+            "inherits": "base_tests",
+            "filter": {
+                "include": {
+                    "name": "HFFTestsPublic"
+                }
+            }
         }
     ]
 }
