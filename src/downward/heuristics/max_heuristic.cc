@@ -1,13 +1,15 @@
 #include "downward/heuristics/max_heuristic.h"
 
+#include "downward/fact_enumerator.h"
 #include "downward/heuristics/best_supporter_function.h"
 
 #include "downward/heuristic.h"
+#include "downward/state.h"
 
 #include "downward/plugins/plugin.h"
 
 #include "downward/utils/not_implemented.h"
-
+#include "downward/task_utils/task_properties.h"
 using namespace std;
 
 namespace max_heuristic {
@@ -38,9 +40,120 @@ HMaxHeuristic::HMaxHeuristic(const shared_ptr<ClassicalPlanningTask>& task)
 
 int HMaxHeuristic::compute_heuristic(const State& state)
 {
-    // TODO: implement!
-    (void)state;
-    utils::not_implemented();
+    if (task_properties::is_goal_state(*task,state))
+    {return 0;}
+    FactEnumerator fact_list(task->get_variables());
+    int count_facts = fact_list.get_num_facts();
+    std::vector<int> hurr0(count_facts, INT_MAX);
+    std::vector<int> hurr1(count_facts, INT_MAX);
+    int cnt = state.size();
+    int cool = 0;
+
+    int final_cost = 0;
+
+    // to set the current variables to 0
+    for (int i=0; i<cnt; i++)
+    {
+        int apple = state[i];
+        int banana = fact_list.get_fact_index(i,apple);
+        hurr0[banana] = 0;
+    }
+
+    // to check if  the new table is the same as the old one
+    for (int i = 0; i < count_facts; i++)
+    {
+        if (hurr0[i] != hurr1[i])
+        {
+           cool++;
+            break;
+        }
+    }
+
+    // main code logic
+    while (cool != 0)
+    {
+        cool = 0;
+        for (int i = 0; i < count_facts; i++)
+        { int total_cost = hurr0[i];
+            if (hurr0[i] == 0) {
+                hurr1[i] = 0;
+                continue;
+            }
+            for (OperatorProxy operation : task->get_operators())
+            {
+                int max_pre = 0;
+                int cat = 0;
+                for (FactProxy effect : operation.get_effects())
+                {
+                    int index = fact_list.get_fact_index(effect);
+                    if (index == i)
+                    {
+                        cat = 1;
+                        break;
+                    }
+
+                }
+                if (cat == 1)
+                {
+                    for (FactProxy precondition : operation.get_preconditions())
+                    {
+                        int mcost_index = fact_list.get_fact_index(precondition);
+                        int maxcost = hurr0[mcost_index];
+                        if (maxcost == INT_MAX) {
+                            max_pre = maxcost;
+                            break;
+                        }
+                        if (maxcost > max_pre)
+                        {
+                           max_pre = maxcost;
+                        }
+
+                    }
+                    int mincost = operation.get_cost();
+                    if (max_pre == INT_MAX)
+                    {
+                        mincost =  max_pre;
+                    }
+                    else
+                    {
+                        mincost = mincost + max_pre;
+                    }
+
+                    if (mincost < total_cost)
+                    {
+                        total_cost = mincost;
+                    }
+
+
+                }
+
+            }
+            hurr1[i] = total_cost;
+            if (hurr1[i] != hurr0[i]) {
+                cool = 1;
+            }
+        }
+        hurr0 = hurr1;
+
+    }
+    for (FactProxy goal : task->get_goal())
+    {
+        int gindex = fact_list.get_fact_index(goal);
+        int gcost = hurr1[gindex];
+
+        if (gcost > final_cost)
+        {
+            final_cost = gcost;
+        }
+
+    }
+
+    if (final_cost == INT_MAX)
+    {
+        return DEAD_END;
+    }
+       return final_cost;
+
 }
 
 HMaxBestSupporterFunction::HMaxBestSupporterFunction(
