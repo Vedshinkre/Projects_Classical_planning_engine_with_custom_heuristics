@@ -1,5 +1,7 @@
 #include "downward/heuristics/max_heuristic.h"
 
+#include <ppltasks.h>
+
 #include "downward/fact_enumerator.h"
 #include "downward/heuristics/best_supporter_function.h"
 
@@ -25,6 +27,10 @@ class HMaxBestSupporterFunction : public BestSupporterFunction {
 public:
     HMaxBestSupporterFunction(
         const std::shared_ptr<ClassicalPlanningTask>& task);
+    const std::shared_ptr<ClassicalPlanningTask> task;
+    FactEnumerator fact_enum;
+    std::vector<std::optional<OperatorID>> best_supporters;
+
 
     void compute_best_supporters(const State& state) override;
 
@@ -40,39 +46,26 @@ HMaxHeuristic::HMaxHeuristic(const shared_ptr<ClassicalPlanningTask>& task)
 
 int HMaxHeuristic::compute_heuristic(const State& state)
 {
-    if (task_properties::is_goal_state(*task,state))
+     if (task_properties::is_goal_state(*task,state))
     {return 0;}
     FactEnumerator fact_list(task->get_variables());
     int count_facts = fact_list.get_num_facts();
     std::vector<int> hurr0(count_facts, INT_MAX);
     std::vector<int> hurr1(count_facts, INT_MAX);
     int cnt = state.size();
-    int cool = 0;
-
+    int cool = 1;
     int final_cost = 0;
 
     // to set the current variables to 0
     for (int i=0; i<cnt; i++)
-    {
-        int apple = state[i];
-        int banana = fact_list.get_fact_index(i,apple);
-        hurr0[banana] = 0;
-    }
-
-    // to check if  the new table is the same as the old one
-    for (int i = 0; i < count_facts; i++)
-    {
-        if (hurr0[i] != hurr1[i])
-        {
-           cool++;
-            break;
-        }
+    {   int current_variable = state[i];
+        int current_variable_index = fact_list.get_fact_index(i,current_variable);
+        hurr0[current_variable_index] = 0;
     }
 
     // main code logic
     while (cool != 0)
-    {
-        cool = 0;
+    {   cool = 0;
         for (int i = 0; i < count_facts; i++)
         { int total_cost = hurr0[i];
             if (hurr0[i] == 0) {
@@ -80,53 +73,41 @@ int HMaxHeuristic::compute_heuristic(const State& state)
                 continue;
             }
             for (OperatorProxy operation : task->get_operators())
-            {
-                int max_pre = 0;
+            {   int maxcost_now = 0;
                 int cat = 0;
                 for (FactProxy effect : operation.get_effects())
-                {
-                    int index = fact_list.get_fact_index(effect);
+                {   int index = fact_list.get_fact_index(effect);
                     if (index == i)
-                    {
-                        cat = 1;
+                    {   cat = 1;
                         break;
                     }
-
                 }
                 if (cat == 1)
                 {
                     for (FactProxy precondition : operation.get_preconditions())
-                    {
-                        int mcost_index = fact_list.get_fact_index(precondition);
-                        int maxcost = hurr0[mcost_index];
-                        if (maxcost == INT_MAX) {
-                            max_pre = maxcost;
+                    {   int mcost_index = fact_list.get_fact_index(precondition);
+                        int maxcost_before = hurr0[mcost_index];
+                        if (maxcost_before == INT_MAX) {
+                            maxcost_now = maxcost_before;
                             break;
                         }
-                        if (maxcost > max_pre)
-                        {
-                           max_pre = maxcost;
+                        if (maxcost_before > maxcost_now)
+                        {  maxcost_now = maxcost_before;
                         }
 
                     }
                     int mincost = operation.get_cost();
-                    if (max_pre == INT_MAX)
-                    {
-                        mincost =  max_pre;
+                    if (maxcost_now == INT_MAX)
+                    {   mincost =  maxcost_now;
                     }
                     else
-                    {
-                        mincost = mincost + max_pre;
+                    {   mincost = mincost + maxcost_now;
                     }
 
                     if (mincost < total_cost)
-                    {
-                        total_cost = mincost;
+                    {  total_cost = mincost;
                     }
-
-
                 }
-
             }
             hurr1[i] = total_cost;
             if (hurr1[i] != hurr0[i]) {
@@ -137,46 +118,112 @@ int HMaxHeuristic::compute_heuristic(const State& state)
 
     }
     for (FactProxy goal : task->get_goal())
-    {
-        int gindex = fact_list.get_fact_index(goal);
-        int gcost = hurr1[gindex];
-
-        if (gcost > final_cost)
-        {
-            final_cost = gcost;
+    {   int goal_index = fact_list.get_fact_index(goal);
+        int goal_cost = hurr1[goal_index];
+        if (goal_cost > final_cost)
+        {  final_cost = goal_cost;
         }
-
     }
-
     if (final_cost == INT_MAX)
-    {
-        return DEAD_END;
+    {  return DEAD_END;
     }
        return final_cost;
-
 }
 
 HMaxBestSupporterFunction::HMaxBestSupporterFunction(
     const shared_ptr<ClassicalPlanningTask>& task)
+    :task(task),
+    fact_enum(task->get_variables())
 {
-    // TODO: implement!
-    (void)task;
-    utils::not_implemented();
+    int count_facts = fact_enum.get_num_facts();
+    best_supporters.resize(count_facts, std::nullopt);
 }
 
 void HMaxBestSupporterFunction::compute_best_supporters(const State& state)
 {
-    // TODO: implement!
-    (void)state;
-    utils::not_implemented();
+    int size = best_supporters.size();
+    std::vector<int> hurr0(size, INT_MAX);
+    std::vector<int> hurr1(size, INT_MAX);
+    int cnt = state.size();
+    int cool = 1;
+
+    for (int i=0; i<cnt; i++)
+    {   int current_variable = state[i];
+        int current_variable_index = fact_enum.get_fact_index(i,current_variable);
+        hurr0[current_variable_index] = 0;
+    }
+
+    while (cool != 0)
+    {   cool = 0;
+        for (int i = 0; i < size; i++)
+        {   int value = INT_MIN;
+            int total_cost = hurr0[i];
+            if (hurr0[i] == 0) {
+                hurr1[i] = 0;
+                continue;
+            }
+            for (OperatorProxy operation : task->get_operators())
+            {   int value2 = 0;
+                int maxcost_now = 0;
+                int cat = 0;
+                for (FactProxy effect : operation.get_effects())
+                {
+                    int index = fact_enum.get_fact_index(effect);
+                    if (index == i)
+                    {   cat = 1;
+                        break;
+                    }
+                }
+                if (cat == 1)
+                {   value2 = operation.get_id();
+                    for (FactProxy precondition : operation.get_preconditions())
+                    {   int mcost_index = fact_enum.get_fact_index(precondition);
+                        int maxcost_before = hurr0[mcost_index];
+                        if (maxcost_before == INT_MAX) {
+                            maxcost_now = maxcost_before;
+                            break;
+                        }
+                        if (maxcost_before > maxcost_now){
+                            maxcost_now = maxcost_before;
+                        }
+                    }
+                    int mincost = operation.get_cost();
+                    if (maxcost_now == INT_MAX)
+                    {   mincost =  maxcost_now;
+                    }
+                    else
+                    {   mincost = mincost + maxcost_now;
+                    }
+
+                    if (mincost < total_cost)
+                    {   total_cost = mincost;
+                        value = value2;
+                    }
+                }
+            }
+            hurr1[i] = total_cost;
+            if (total_cost == INT_MAX)
+            {  best_supporters[i] = std::nullopt;
+            }
+            else if (value != INT_MIN) {
+                best_supporters[i] = OperatorID(value);
+            }
+
+            if (hurr1[i] != hurr0[i]) {
+                cool = 1;
+            }
+        }
+        hurr0 = hurr1;
+
+    }
+
 }
 
 std::optional<OperatorID>
 HMaxBestSupporterFunction::get_best_supporter(const FactPair& fact)
 {
-    // TODO: implement!
-    (void)fact;
-    utils::not_implemented();
+    int index = fact_enum.get_fact_index(fact);
+    return best_supporters[index];
 }
 
 std::unique_ptr<Heuristic>
