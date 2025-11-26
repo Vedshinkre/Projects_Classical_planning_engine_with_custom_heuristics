@@ -52,10 +52,7 @@ FFHeuristic::compute_relaxed_plan(const State& state)
     std::vector<bool> closed(num_index,false);
     std::vector<bool> is_start_state(num_index,false);
     std::vector<bool> relaxed_plan;
-    std::vector<bool> relaxed_plan2;
     std::vector<OperatorID> un_ordered_plan;
-    std::vector<OperatorProxy> plan;
-    std::vector<OperatorProxy> plan2;
     std::vector<OperatorID> ordered_plan;
 
     GoalProxy goal = task->get_goal();
@@ -91,7 +88,7 @@ FFHeuristic::compute_relaxed_plan(const State& state)
             OperatorID op = best_operator.value();
              un_ordered_plan.push_back(op);
             OperatorProxy opera = operation[op];
-             // plan.push_back(opera);
+
 
         for (const FactProxy& precondition_facts : opera.get_preconditions()){
             int bro = fact_enum.get_fact_index(precondition_facts);
@@ -104,33 +101,35 @@ FFHeuristic::compute_relaxed_plan(const State& state)
 
     relaxed_plan = is_start_state;
     while (!un_ordered_plan.empty())
-    {
-        bool is_applicable = true;
-        OperatorID op = un_ordered_plan.front();
-        OperatorProxy sopera = operation[op];
-
-        for (const FactProxy& precondition_fact :sopera.get_preconditions()) {
-            int index = fact_enum.get_fact_index(precondition_fact);
-            if (!relaxed_plan[index])
-            { is_applicable = false;
-            }
-        }
-      //   is_applicable = (relaxed_plan==relaxed_plan2);
-        if (is_applicable)
-        { int vert = sopera.get_id();
-            ordered_plan.push_back(OperatorID(vert));
-            for (const FactProxy& effect_fact : sopera.get_effects()) {
-                int tint = fact_enum.get_fact_index(effect_fact);
-                relaxed_plan[tint] = true;
-                relaxed_plan2[tint] = true;
-            }
-            un_ordered_plan.erase(un_ordered_plan.begin());
-        }
-        else
+    {   bool progress = false;
+        for (std::vector<OperatorID>::iterator it = un_ordered_plan.begin(); it != un_ordered_plan.end(); ++it)
         {
-            int qwert = sopera.get_id();
-            un_ordered_plan.erase(un_ordered_plan.begin());
-            un_ordered_plan.push_back(OperatorID(qwert));
+            OperatorID op = *it;
+            OperatorProxy sopera = operation[op];
+            bool is_applicable = true;
+            for (const FactProxy& precondition_fact :sopera.get_preconditions()) {
+                int index = fact_enum.get_fact_index(precondition_fact);
+                if (!relaxed_plan[index])
+                { is_applicable = false;
+                }
+            }
+
+            if (is_applicable)
+            { int vert = sopera.get_id();
+                ordered_plan.push_back(OperatorID(vert));
+                for (const FactProxy& effect_fact : sopera.get_effects()) {
+                    int tint = fact_enum.get_fact_index(effect_fact);
+                    relaxed_plan[tint] = true;
+                }
+                un_ordered_plan.erase(it);
+                progress = true;
+                break;
+            }
+
+        }
+        if (!progress)
+        {
+            return std::nullopt;
         }
     }
     return DeleteRelaxedPlan(ordered_plan);
