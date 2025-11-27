@@ -132,7 +132,12 @@ FFHeuristic::compute_relaxed_plan(const State& state)
             return std::nullopt;
         }
     }
-    return DeleteRelaxedPlan(ordered_plan);
+    int total_cost = 0;
+    for (OperatorID op_id : ordered_plan) {
+        total_cost += operation[op_id].get_cost();
+    }
+
+    return DeleteRelaxedPlan{ordered_plan, total_cost};
 }
 
 std::unique_ptr<DeleteRelaxedPlanHeuristic> create_hff_heuristic(

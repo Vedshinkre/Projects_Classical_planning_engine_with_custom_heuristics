@@ -1,6 +1,6 @@
 #include "downward/heuristics/max_heuristic.h"
 
-#include <ppltasks.h>
+// #include <ppltasks.h>
 
 #include "downward/fact_enumerator.h"
 #include "downward/heuristics/best_supporter_function.h"
