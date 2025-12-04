@@ -126,6 +126,36 @@
                     "name": "HFFTestsPublic"
                 }
             }
+        },
+        {
+            "name": "hstar",
+            "displayName": "Run all tests for h^*.",
+            "inherits": "base_tests",
+            "filter": {
+                "include": {
+                    "name": "HStarTableTestsPublic"
+                }
+            }
+        },
+        {
+            "name": "pdbs",
+            "displayName": "Run all tests for the pattern database heuristic.",
+            "inherits": "base_tests",
+            "filter": {
+                "include": {
+                    "name": "PDBTestsPublic"
+                }
+            }
+        },
+        {
+            "name": "cliques_heuristic",
+            "displayName": "Run all tests for the cliques heuristic.",
+            "inherits": "base_tests",
+            "filter": {
+                "include": {
+                    "name": "CanonicalPDBsTestsPublic"
+                }
+            }
         }
     ]
 }
