@@ -1,10 +1,14 @@
 #include "downward/heuristics/pdb_heuristic.h"
 
 #include "downward/heuristic.h"
+#include "downward/state.h"
+#include "downward/pdbs/hstar.h"
+#include "downward/pdbs/state_enumerator.h"
 
 #include "downward/utils/not_implemented.h"
 
 #include "downward/plugins/plugin.h"
+#include "downward/tasks/syntactic_projection.h"
 
 using namespace std;
 
@@ -17,23 +21,26 @@ public:
         const Pattern& pattern);
 
     int compute_heuristic(const State& ancestor_state) override;
+    std::shared_ptr<tasks::SyntacticProjection> abstract_task;
+   StateEnumerator enumerator;
+    std::vector<int> h_star_values;
+    Pattern pattern;
 };
 
 PDBHeuristic::PDBHeuristic(
     const shared_ptr<ClassicalPlanningTask>& task,
     const Pattern& pattern)
-    : Heuristic(task)
+    : Heuristic(task),abstract_task(std::make_shared<tasks::SyntacticProjection>(*task, pattern)),
+    enumerator(abstract_task),
+    pattern(pattern)
 {
-    // TODO: implement!
-    (void)pattern;
-    utils::not_implemented();
+    h_star_values = compute_hstar_table(*abstract_task, enumerator);
 }
 
 int PDBHeuristic::compute_heuristic(const State& state)
-{
-    // TODO: implement!
-    (void)state;
-    utils::not_implemented();
+{State abstract = abstract_task->compute_abstract_state(state);
+    int index = enumerator.get_index(abstract);
+return h_star_values[index];
 }
 
 std::unique_ptr<Heuristic> create_pdb_heuristic(
