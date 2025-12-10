@@ -1,10 +1,15 @@
 #include "downward/heuristics/cliques_heuristic.h"
 
 #include "downward/heuristic.h"
+#include "downward/state.h"
+#include "downward/algorithms/max_cliques.h"
+#include "downward/pdbs/hstar.h"
+#include "downward/pdbs/state_enumerator.h"
 
 #include "downward/utils/not_implemented.h"
 
 #include "downward/plugins/plugin.h"
+#include "downward/tasks/syntactic_projection.h"
 
 using namespace std;
 
@@ -17,23 +22,95 @@ public:
         std::vector<Pattern> patterns);
 
     int compute_heuristic(const State& state) override;
+    std::vector<std::shared_ptr<tasks::SyntacticProjection>> abstract_tasks;
+    std::vector<StateEnumerator> enumerators;
+    std::vector<std::vector<int>> h_star_collections;
+    std::vector<Pattern> multiple_patterns;
+    std::vector<std::set<int>> graph;
+    std::vector<std::vector<int>> pattern_cliques;
 };
 
 CliquesHeuristic::CliquesHeuristic(
     const shared_ptr<ClassicalPlanningTask>& task,
     vector<Pattern> patterns)
-    : Heuristic(task)
+    : Heuristic(task),
+    multiple_patterns(patterns)
 {
-    // TODO: implement!
-    (void)patterns;
-    utils::not_implemented();
+    for (const Pattern& single_pattern : patterns)
+    {
+       shared_ptr<tasks::SyntacticProjection> current_task = std::make_shared<tasks::SyntacticProjection>(*task, single_pattern);
+        abstract_tasks.push_back(current_task);
+        StateEnumerator enumerator(current_task);
+        enumerators.push_back(enumerator);
+        std::vector<int> current_h_star_group = compute_hstar_table(*current_task, enumerator);
+        h_star_collections.push_back(current_h_star_group);
+    }
+    int number_patterns = patterns.size();
+    graph.resize(number_patterns);
+    for (int i = 0; i < number_patterns; ++i){
+        for (int j =i+1; j < number_patterns; ++j){
+            bool independent = true;
+            int i_size = multiple_patterns[i].size();
+            int j_size = multiple_patterns[j].size();
+            for (int k = 0; k < i_size; ++k)
+            {
+                for (int l = 0; l < j_size; ++l)
+                {
+                    if (multiple_patterns[i][k]== multiple_patterns[j][l])
+                    {
+                        independent = false;
+                        break;
+                    }
+                }
+                if (!independent) {
+                    break;
+                }
+            }
+            if (independent)
+            {
+                graph[i].insert(j);
+                graph[j].insert(i);
+            }
+        }
+    }
+
+    auto cliques_found = max_cliques::compute_max_cliques(graph);
+
+    for (const auto& clique_set : cliques_found) {
+        pattern_cliques.emplace_back(clique_set.begin(), clique_set.end());
+    }
 }
 
 int CliquesHeuristic::compute_heuristic(const State& state)
-{
-    // TODO: implement!
-    (void)state;
-    utils::not_implemented();
+{   int number = multiple_patterns.size();
+    std::vector<int> hp(number,Heuristic::DEAD_END);
+
+     for  (int i = 0; i < number; i++)
+     {
+        std::vector<int>& j = h_star_collections[i];
+         State abstract = abstract_tasks[i]->compute_abstract_state(state);
+         int index = enumerators[i].get_index(abstract);
+         int k = j[index];
+         if (k == Heuristic::DEAD_END) {
+             return Heuristic::DEAD_END;
+         }
+         hp[i]= k;
+     }
+    int best = 0;
+    int size = pattern_cliques.size();
+    for (int i = 0; i < size; ++i)
+    {int b_size = pattern_cliques[i].size();
+        int second_best = 0;
+        for (int j = 0; j < b_size; ++j)
+        {  int index = pattern_cliques[i][j];
+            second_best = second_best+hp[index];
+        }
+       if (second_best > best)
+       {
+           best = second_best;
+       }
+    }
+     return best;
 }
 
 std::unique_ptr<Heuristic> create_cliques_heuristic(
