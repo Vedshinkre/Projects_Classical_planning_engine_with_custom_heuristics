@@ -26,7 +26,7 @@ public:
     std::vector<StateEnumerator> enumerators;
     std::vector<std::vector<int>> h_star_collections;
     std::vector<Pattern> multiple_patterns;
-    std::vector<std::set<int>> graph;
+  //  std::vector<std::set<int>> graph;
     std::vector<std::vector<int>> pattern_cliques;
 };
 
@@ -35,7 +35,10 @@ CliquesHeuristic::CliquesHeuristic(
     vector<Pattern> patterns)
     : Heuristic(task),
     multiple_patterns(patterns)
-{
+{ // changed to make results better , hopefully
+    for (Pattern& pat : multiple_patterns) {
+        std::ranges::sort(pat);
+    }
     for (const Pattern& single_pattern : patterns)
     {
        shared_ptr<tasks::SyntacticProjection> current_task = std::make_shared<tasks::SyntacticProjection>(*task, single_pattern);
@@ -46,6 +49,7 @@ CliquesHeuristic::CliquesHeuristic(
         h_star_collections.push_back(current_h_star_group);
     }
     int number_patterns = patterns.size();
+    std::vector<std::set<int>> graph;
     graph.resize(number_patterns);
     for (int i = 0; i < number_patterns; ++i){
         for (int j =i+1; j < number_patterns; ++j){
