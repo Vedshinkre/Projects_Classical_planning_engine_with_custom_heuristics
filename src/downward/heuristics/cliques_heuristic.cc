@@ -35,10 +35,8 @@ CliquesHeuristic::CliquesHeuristic(
     vector<Pattern> patterns)
     : Heuristic(task),
     multiple_patterns(patterns)
-{ // changed to make results better , hopefully
-    for (Pattern& pat : multiple_patterns) {
-        std::ranges::sort(pat);
-    }
+{
+// storing the arrays of abstract tasks, enumerators and h stars of each abstract task
     for (const Pattern& single_pattern : patterns)
     {
        shared_ptr<tasks::SyntacticProjection> current_task = std::make_shared<tasks::SyntacticProjection>(*task, single_pattern);
@@ -48,14 +46,18 @@ CliquesHeuristic::CliquesHeuristic(
         std::vector<int> current_h_star_group = compute_hstar_table(*current_task, enumerator);
         h_star_collections.push_back(current_h_star_group);
     }
+    // making the adjacency matrix for the clique calculation
     int number_patterns = patterns.size();
     std::vector<std::set<int>> graph;
     graph.resize(number_patterns);
+
     for (int i = 0; i < number_patterns; ++i){
         for (int j =i+1; j < number_patterns; ++j){
             bool independent = true;
+            bool no_common_operator = true;
             int i_size = multiple_patterns[i].size();
             int j_size = multiple_patterns[j].size();
+            // checking if two patterns share the same variables
             for (int k = 0; k < i_size; ++k)
             {
                 for (int l = 0; l < j_size; ++l)
@@ -71,15 +73,48 @@ CliquesHeuristic::CliquesHeuristic(
                 }
             }
             if (independent)
-            {
-                graph[i].insert(j);
-                graph[j].insert(i);
+            { // checking if two variable-independent patterns have a common operator influencing both simultaneously
+                for (OperatorProxy op : task->get_operators())
+                {
+                    bool operator_changes_i = false;
+                    bool operator_changes_j = false;
+                    for (const FactProxy& effect_fact : op.get_effects()) {
+                        VariableProxy var = effect_fact.get_variable();
+                        int var_id = var.get_id();
+                        for (int k = 0; k < i_size; ++k)
+                        {
+                            if (multiple_patterns[i][k] == var_id)
+                            {
+                                operator_changes_i = true;
+                                break;
+                            }
+                        }
+                        for (int l = 0; l < j_size; ++l)
+                        {
+                            if (multiple_patterns[j][l] == var_id)
+                            {
+                                operator_changes_j = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (operator_changes_i && operator_changes_j)
+                    {
+                     no_common_operator = false;
+                        break;
+                    }
+                }
+                // when both patterns are purely independent we add them in the adjacency matrix
+                if (no_common_operator)
+                {
+                    graph[i].insert(j);
+                    graph[j].insert(i);
+                }
             }
         }
     }
-
+    // create list of cliques found
     auto cliques_found = max_cliques::compute_max_cliques(graph);
-
     for (const auto& clique_set : cliques_found) {
         pattern_cliques.emplace_back(clique_set.begin(), clique_set.end());
     }
@@ -87,10 +122,11 @@ CliquesHeuristic::CliquesHeuristic(
 
 int CliquesHeuristic::compute_heuristic(const State& state)
 {   int number = multiple_patterns.size();
+
     std::vector<int> hp(number,Heuristic::DEAD_END);
 
      for  (int i = 0; i < number; i++)
-     {
+     {  // stores heuristic value for every pattern for state
         std::vector<int>& j = h_star_collections[i];
          State abstract = abstract_tasks[i]->compute_abstract_state(state);
          int index = enumerators[i].get_index(abstract);
@@ -106,11 +142,12 @@ int CliquesHeuristic::compute_heuristic(const State& state)
     {int b_size = pattern_cliques[i].size();
         int second_best = 0;
         for (int j = 0; j < b_size; ++j)
-        {  int index = pattern_cliques[i][j];
+        {// adding the independent patterns heuristic values for the state
+            int index = pattern_cliques[i][j];
             second_best = second_best+hp[index];
         }
        if (second_best > best)
-       {
+       {// max of all heuritic values
            best = second_best;
        }
     }
