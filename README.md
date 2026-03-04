@@ -1,30 +1,180 @@
 # Classical Planning & Heuristic Search Engine
 
-## Overview
-[cite_start]This repository contains the core components of a classical planning engine, developed in C++ as part of the Artificial Intelligence coursework at Saarland University[cite: 1, 2, 276]. [cite_start]The project focuses on implementing and optimizing various heuristic search algorithms to solve complex planning tasks represented in the FDR/STRIPS formalism[cite: 80]. 
+## 📌 Overview
 
-The engine evaluates state-space graphs and calculates the optimal path to a goal state using state-of-the-art heuristics, ranging from baseline goal-counting to advanced delete-relaxation and pattern database abstractions.
+This repository contains the core components of a **classical planning engine**, developed in C++ as part of Artificial Intelligence coursework at Saarland University.
 
----
+The project focuses on implementing and optimizing multiple heuristic search algorithms to solve complex planning tasks represented in the **FDR / STRIPS formalism**.
 
-## Features & Implemented Algorithms
-
-### 1. Baseline Heuristics
-* [cite_start]**Blind Heuristic ($h^{0}$):** A trivially admissible heuristic that returns 0 for goal states and the minimal operator cost for non-goal states[cite: 5, 9, 10].
-* [cite_start]**Goal-Counting Heuristic ($h^{GC}$):** An inadmissible heuristic that evaluates states by counting the number of goal facts that have not yet been achieved[cite: 5, 12, 13].
-
-### 2. Delete-Relaxation Heuristics
-* [cite_start]**Max Heuristic ($h^{max}$):** Computes the cost of achieving a set of facts by ignoring the delete effects of actions, updating a fact cost table to find the greatest cost among the facts[cite: 80, 104, 106].
-* [cite_start]**FF Heuristic ($h^{FF}$):** Extracts a delete-relaxed plan from a best supporter function (like $h^{max}$) by backtracing from the goal facts to the initial state without considering delete effects[cite: 88, 115, 127].
-
-### 3. Abstraction & Pattern Database Heuristics
-* [cite_start]**Perfect Heuristic via Regression Search ($h^{*}$):** Computes the exact minimum distance from goal states to all other states by constructing a weighted directed regression graph and applying Dijkstra's algorithm[cite: 185, 192, 194, 199].
-* **Pattern Database Heuristic ($h^{P}$):** An abstraction heuristic that pre-computes and stores lookup tables for abstract states using syntactic projections of the planning task, ensuring $\mathcal{O}(|P|)$ runtime complexity during evaluation[cite: 163, 174, 212, 215].
-* [cite_start]**Cliques Heuristic ($h^{\mathcal{C}}$):** Combines multiple Pattern Databases by calculating the maximal cliques in a compatibility graph, maximizing the sum of heuristic values across patterns[cite: 164, 165, 178, 233].
+The engine evaluates state-space graphs and computes optimal plans to reach goal states using state-of-the-art heuristics — ranging from baseline goal-counting methods to advanced delete-relaxation techniques and abstraction-based pattern databases.
 
 ---
 
-## Technical Stack
-* [cite_start]**Language:** C++ [cite: 31, 276]
-* **Domain:** Artificial Intelligence, Classical Planning, Graph Search [cite: 2, 5, 194]
-* [cite_start]**Concepts:** Heuristic Design, State Abstraction, Delete Relaxation, Regression Search, Dijkstra's Algorithm [cite: 79, 163, 192, 199]
+## 🧠 Core Concepts
+
+- Classical Planning (STRIPS / FDR)
+- State-Space Search
+- Admissible & Inadmissible Heuristics
+- Delete Relaxation
+- State Abstraction
+- Regression Search
+- Optimal Graph Algorithms
+
+---
+
+## ⚙️ Features & Implemented Algorithms
+
+### 1️⃣ Baseline Heuristics
+
+#### **Blind Heuristic (h⁰)**
+
+A trivially admissible heuristic:
+
+- Returns `0` for goal states  
+- Returns the minimal operator cost for non-goal states  
+
+Serves as a theoretical lower bound and baseline comparison.
+
+---
+
+#### **Goal-Counting Heuristic (hᴳᶜ)**
+
+An inadmissible heuristic that:
+
+- Counts the number of goal facts not yet satisfied
+- Provides fast but optimistic estimates
+
+Useful for speed-oriented search strategies.
+
+---
+
+### 2️⃣ Delete-Relaxation Heuristics
+
+Delete-relaxation heuristics ignore the negative effects (delete lists) of actions, simplifying the planning problem.
+
+---
+
+#### **Max Heuristic (hᵐᵃˣ)**
+
+- Computes the cost of achieving a set of goal facts
+- Maintains a fact-cost table
+- Updates costs by propagating action costs forward
+- Returns the maximum cost among goal facts
+
+Admissible and computationally efficient.
+
+---
+
+#### **FF Heuristic (hᶠᶠ)**
+
+- Builds upon delete relaxation
+- Extracts a relaxed plan using a best-supporter function
+- Backtraces from goal facts to the initial state
+- Ignores delete effects during extraction
+
+Typically more informative than `hᵐᵃˣ`, though inadmissible.
+
+---
+
+### 3️⃣ Abstraction & Pattern Database Heuristics
+
+These heuristics improve accuracy by reducing the state space via abstraction.
+
+---
+
+#### **Perfect Heuristic via Regression Search (h\*)**
+
+- Constructs a weighted directed regression graph
+- Performs backward search from goal states
+- Uses **Dijkstra's Algorithm** to compute exact distances
+- Produces the true optimal cost-to-go for all reachable states
+
+This represents the theoretical upper benchmark for heuristic quality.
+
+---
+
+#### **Pattern Database Heuristic (hᴾ)**
+
+An abstraction heuristic that:
+
+- Projects the planning task onto a subset of variables (pattern)
+- Pre-computes exact distances for abstract states
+- Stores them in lookup tables (Pattern Databases)
+- Ensures evaluation time of:
+
+```
+O(|P|)
+```
+
+where `P` is the selected pattern.
+
+This balances computational overhead and heuristic accuracy.
+
+---
+
+#### **Cliques Heuristic (hᶜ)**
+
+- Combines multiple Pattern Databases
+- Builds a compatibility graph between patterns
+- Computes maximal cliques
+- Sums heuristic values across compatible abstractions
+
+This maximizes heuristic informativeness while maintaining admissibility.
+
+---
+
+## 🏗️ System Architecture
+
+The engine operates through:
+
+1. **State Representation Layer**  
+   Encodes planning states using factored variable assignments.
+
+2. **Successor Generation Module**  
+   Applies operators according to preconditions and effects.
+
+3. **Heuristic Evaluation Layer**  
+   Dynamically computes heuristic estimates using selected strategies.
+
+4. **Search Engine Core**  
+   Executes graph search (e.g., A*, regression search) guided by heuristics.
+
+---
+
+## 🛠 Technical Stack
+
+- **Language:** C++
+- **Domain:** Artificial Intelligence, Classical Planning, Graph Search
+- **Core Algorithms:**
+  - A* Search
+  - Regression Search
+  - Dijkstra’s Algorithm
+- **Advanced Concepts:**
+  - Heuristic Design
+  - State Abstraction
+  - Delete Relaxation
+  - Pattern Databases
+  - Admissibility & Optimality Guarantees
+
+---
+
+## 🎯 Learning Outcomes
+
+This project demonstrates:
+
+- Deep understanding of heuristic design trade-offs
+- Practical implementation of admissible and inadmissible heuristics
+- Efficient graph algorithm integration
+- Abstraction-based state-space reduction
+- Theoretical and empirical evaluation of heuristic performance
+
+---
+
+## 🚀 Purpose
+
+The engine serves both as:
+
+- A research-oriented exploration of heuristic planning  
+- A modular foundation for extending into advanced planning systems  
+
+It provides a clear comparison between baseline heuristics and advanced abstraction-based approaches within a unified search framework.
